@@ -5,28 +5,28 @@
 # Is there a need to ensure that the /etc/apt/keyrings directory exists?
 # Should this role be responsible for that?
 
-- name: "Install microsoft signing key"
-  ansible.builtin.get_url:
-    url: "{{ adrianjuhl__visual_studio_code__visual_studio_code_mirror }}/keys/microsoft.asc"
-    dest: "/usr/share/keyrings/"
-    mode: "u=rw,go=r"
-    force: true
-  when: ansible_facts['os_family'] == "Debian"
-  become: true
-
-- name: "Dearmor microsoft GPG key"
-  ansible.builtin.shell:
-    cmd: "gpg --dearmor -o /usr/share/keyrings/microsoft.gpg /usr/share/keyrings/microsoft.asc"
-    creates: "/usr/share/keyrings/microsoft.gpg" # Makes the task idempotent
-  when: ansible_facts['os_family'] == "Debian"
-  become: true
-
-- name: "Set file permissions for microsoft GPG key"
-  ansible.builtin.file:
-    path: "/usr/share/keyrings/microsoft.gpg"
-    mode: "0644"
-  when: ansible_facts['os_family'] == "Debian"
-  become: true
+#- name: "Install microsoft signing key"
+#  ansible.builtin.get_url:
+#    url: "{{ adrianjuhl__visual_studio_code__visual_studio_code_mirror }}/keys/microsoft.asc"
+#    dest: "/usr/share/keyrings/"
+#    mode: "u=rw,go=r"
+#    force: true
+#  when: ansible_facts['os_family'] == "Debian"
+#  become: true
+#
+#- name: "Dearmor microsoft GPG key"
+#  ansible.builtin.shell:
+#    cmd: "gpg --dearmor -o /usr/share/keyrings/microsoft.gpg /usr/share/keyrings/microsoft.asc"
+#    creates: "/usr/share/keyrings/microsoft.gpg" # Makes the task idempotent
+#  when: ansible_facts['os_family'] == "Debian"
+#  become: true
+#
+#- name: "Set file permissions for microsoft GPG key"
+#  ansible.builtin.file:
+#    path: "/usr/share/keyrings/microsoft.gpg"
+#    mode: "0644"
+#  when: ansible_facts['os_family'] == "Debian"
+#  become: true
 
 - name: "Add Visual Studio Code DEB822 repository and key"
   ansible.builtin.deb822_repository:
@@ -41,11 +41,18 @@
       - "stable"
     components:
       - "main"
-#    signed_by: "{{ adrianjuhl__visual_studio_code__visual_studio_code_mirror }}/keys/microsoft.asc"
-    signed_by: "/usr/share/keyrings/microsoft.gpg"
+    signed_by: "{{ adrianjuhl__visual_studio_code__visual_studio_code_mirror }}/keys/microsoft.asc"
+#    signed_by: "/usr/share/keyrings/microsoft.gpg"
 #    signed_by: "/usr/share/keyrings/microsoft.asc"
     state: "present"
   when: ansible_facts['os_family'] == "Debian"
+  become: true
+  register: repo_result
+
+- name: "Update APT cache when repository changes"
+  ansible.builtin.apt:
+    update_cache: true
+  when: repo_result.changed
   become: true
 
 #- name: "configure Visual Studio Code repo (Debian)"
